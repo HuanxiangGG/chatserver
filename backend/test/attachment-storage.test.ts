@@ -6,6 +6,8 @@ import { mkdtemp, mkdir, open, readdir, readFile, rm, stat } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { randomUUID } from 'node:crypto';
+import { hash } from 'bcryptjs';
 
 const db = process.env.TEST_DATABASE_URL, cache = process.env.TEST_REDIS_URL;
 if (!db || !new URL(db).pathname.endsWith('_test') || !cache || new URL(cache).pathname !== '/9') throw Error('Dedicated test database and Redis /9 required');
@@ -71,7 +73,10 @@ it('stores exact byte metadata beyond 2 GiB using a sparse file, without allocat
   const handle = await open(pending, 'wx', 0o600), size = 3 * 1024 ** 3 + 17;
   try { await handle.truncate(size); } finally { await handle.close(); }
   const { filepath, ...data } = await storeUpload({ path: pending, size, originalname: 'large.backup' });
-  const row = await prisma.messageAttachment.create({ data });
-  expect(row.size).toBe(size); expect((await stat(filepath)).size).toBe(size);
-  await prisma.messageAttachment.delete({ where: { id: row.id } });
+  const name = 'storage_' + randomUUID().replaceAll('-', '').slice(0,12);
+  const owner = await prisma.user.create({ data: { username: name, email: name + '@example.test', displayName: 'Storage test', passwordHash: await hash(randomUUID(), 10) } });
+  try {
+    const row = await prisma.messageAttachment.create({ data: { ...data, ownerId: owner.id } });
+    expect(row.size).toBe(size); expect((await stat(filepath)).size).toBe(size);
+  } finally { await prisma.user.delete({ where: { id: owner.id } }); }
 });
