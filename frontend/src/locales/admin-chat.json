@@ -27,7 +27,10 @@
     "adminChatEdited": "已编辑",
     "adminChatMore": "加载更早的消息",
     "adminChatStorageFull": "服务器存储空间不足，请联系管理员后重试。",
-    "adminChatInvalidRange": "结束时间不能早于开始时间。"
+    "adminChatInvalidRange": "结束时间不能早于开始时间。",
+    "adminChatAuditQuery": "查阅聊天记录",
+    "adminChatAuditFile": "查阅聊天附件",
+    "adminChatAuditAutomatic": "系统自动记录"
   },
   "en": {
     "adminChatTitle": "Chat records",
@@ -57,6 +60,9 @@
     "adminChatEdited": "Edited",
     "adminChatMore": "Load earlier messages",
     "adminChatStorageFull": "The server is out of storage. Contact an administrator and try again.",
-    "adminChatInvalidRange": "The end time must not be earlier than the start time."
+    "adminChatInvalidRange": "The end time must not be earlier than the start time.",
+    "adminChatAuditQuery": "Reviewed chat records",
+    "adminChatAuditFile": "Viewed chat attachment",
+    "adminChatAuditAutomatic": "Recorded automatically"
   }
 }

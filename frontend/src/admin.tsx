@@ -52,6 +52,7 @@ export function AdminPage() {
     [deleting, setDeleting] = useState(false),
     [deleteError, setDeleteError] = useState(''),
     task = useTask();
+  const reviewActions = { CHAT_REVIEW: t("adminChatAuditQuery"), CHAT_ATTACHMENT_REVIEW: t("adminChatAuditFile") };
   const deletionLock = useRef(false);
   const load = useCallback(async () => {
     try {
@@ -147,7 +148,7 @@ export function AdminPage() {
                 {tr('screen275')}</button>
               <button
                 className={tab === "actions" ? "active" : ""}
-                onClick={() => setTab("actions")}
+                onClick={() => { setTab("actions"); void load(); }}
               >
                 {tr('screen276')}</button>
             </div>
@@ -291,7 +292,7 @@ export function AdminPage() {
                       </span>
                       <div>
                         <h3>
-                          {a.action}
+                          {reviewActions[a.action as keyof typeof reviewActions] || a.action}
                           <span>{formatTime(a.createdAt, true)}</span>
                         </h3>
                         <p>
@@ -300,7 +301,7 @@ export function AdminPage() {
                             tr('screen236')}{" "}
                           {tr('screen302')}<code>{a.targetId || "—"}</code>
                         </p>
-                        <blockquote>{a.reason || tr('screen303')}</blockquote>
+                        <blockquote>{Object.hasOwn(reviewActions, a.action) ? t('adminChatAuditAutomatic') : a.reason || tr('screen303')}</blockquote>
                       </div>
                     </article>
                   ))

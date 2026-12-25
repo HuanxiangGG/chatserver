@@ -135,7 +135,9 @@ for (const [engine, browserType] of Object.entries({ chromium, webkit })) {
       await page.locator('.admin-chat-filters button').click();
       await page.locator('.admin-chat .error-box button').click();
       await page.locator('.admin-chat-message').first().waitFor();
-      assert.deepEqual(errors, []); results.push({ name, pagination: true, privateAndGuestTickets: true, attachmentPreview: true, emptyAndRetry: true, overflow: false, browserSimulation: true });
+      await page.locator('.page-tabs').getByRole('button', { name: lang === 'en' ? 'Audit log' : '操作日志', exact: true }).click();
+      await page.locator('.audit-row h3').filter({ hasText: lang === 'en' ? 'Reviewed chat records' : '查阅聊天记录' }).first().waitFor();
+      assert.deepEqual(errors, []); results.push({ name, pagination: true, privateAndGuestTickets: true, attachmentPreview: true, emptyAndRetry: true, localizedAudit: true, overflow: false, browserSimulation: true });
     } catch (error) {
       await page.screenshot({ path: new URL('failure-' + name + '.png', output).pathname }).catch(() => {});
       throw error;
