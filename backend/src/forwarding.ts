@@ -1,8 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { Router } from 'express';
 import { randomUUID, createHash } from 'node:crypto';
-import { copyFile, mkdir, unlink } from 'node:fs/promises';
-import { constants } from 'node:fs';
+import { link, mkdir, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { config, prisma, requireAuth, asyncRoute, validate, HttpError, consumeLimit } from './context.js';
@@ -35,7 +34,6 @@ router.post('/conversations/:id/forward', asyncRoute(async (req, res) => {
     if (sources.length !== input.sourceIds.length) throw new HttpError(403, '部分原消息不可访问', 'FORWARD_SOURCE_UNAVAILABLE');
     for (const source of sources) await membership(source.conversationId, req.user.id, tx);
     if (sources.some(s => s.attachments.length)) { const access = await channelPermission(target, req.user.id, true, tx); if (access && !access.permissions.upload) throw new HttpError(403, '此频道不允许上传文件', 'CHANNEL_UPLOAD_FORBIDDEN'); }
-    if (sources.reduce((total, m) => total + m.attachments.reduce((n, a) => n + a.size, 0), 0) > 50 * 1024 * 1024) throw new HttpError(400, '单次转发附件总量不能超过 50 MiB', 'FORWARD_TOO_LARGE');
     const duplicate = await tx.forwardBatch.findUnique({ where: { userId_clientId: { userId: req.user.id, clientId: input.clientId } } });
     if (duplicate) { if (duplicate.payloadHash !== payloadHash) throw new HttpError(409, '转发标识已使用', 'FORWARD_CONFLICT'); return duplicate; }
     await mkdir(config.uploadDir, { recursive: true, mode: 0o700 });
@@ -46,7 +44,8 @@ router.post('/conversations/:id/forward', asyncRoute(async (req, res) => {
      for (const attachment of source.attachments) {
       if (!/^[a-f0-9-]+\.[a-z0-9]+$/.test(attachment.storageKey)) throw new HttpError(400, '附件存储标识无效', 'FILE_INVALID');
       const storageKey = `${randomUUID()}${path.extname(attachment.storageKey)}`, destination = path.join(config.uploadDir, storageKey);
-      await copyFile(path.join(config.uploadDir, attachment.storageKey), destination, constants.COPYFILE_EXCL); copies.push(destination);
+      // Stored attachments are immutable; separate hard links avoid copying large files under the conversation lock.
+      await link(path.join(config.uploadDir, attachment.storageKey), destination); copies.push(destination);
       await tx.messageAttachment.create({ data: { ownerId: req.user.id, messageId: message.id, filename: attachment.filename, mimeType: attachment.mimeType, size: attachment.size, storageKey } });
      }
      ids.push(message.id);

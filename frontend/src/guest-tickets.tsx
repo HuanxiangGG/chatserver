@@ -610,17 +610,13 @@ function GuestChat({
     void drain();
   };
   const upload = (file: File) => {
-    if (file.size > 10 * 1024 * 1024) {
-      setError(tr("controlsFileLimit"));
-      return;
-    }
     setUploading(true);
     setProgress(0);
     setError("");
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `/api/guest${path}/uploads`);
     xhr.withCredentials = true;
-    xhr.timeout = 120000;
+    xhr.timeout = 0;
     xhr.setRequestHeader("X-CSRF-Token", csrfToken);
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable)
@@ -901,7 +897,6 @@ function GuestChat({
           <input
             className="sr-only"
             type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"
             disabled={
               ticket.status === "CLOSED" || uploading || attachments.length >= 5
             }

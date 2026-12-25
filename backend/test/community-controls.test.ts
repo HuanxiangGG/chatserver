@@ -386,7 +386,7 @@ it("guest and owner share one real message stream, duplicate retry is idempotent
   await expect(connectGuest(s2.id)).rejects.toBeDefined();
   await expect(connectGuest(s1.id, ticket.id, "", csrf)).rejects.toBeDefined();
 });
-it("validates real MIME and keeps attachment downloads private for both author types", async () => {
+it("classifies unknown content as download-only and keeps guest attachments private", async () => {
   const png = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl6nb8AAAAASUVORK5CYII=",
     "base64",
@@ -397,14 +397,9 @@ it("validates real MIME and keeps attachment downloads private for both author t
       .set("Origin", origin)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrf);
-  expect(
-    (
-      await upload().attach("file", Buffer.from("<svg/>"), {
-        filename: "x.png",
-        contentType: "image/png",
-      })
-    ).status,
-  ).toBe(400);
+  const disguised = await upload().attach("file", Buffer.from("<svg/>"), { filename: "x.png", contentType: "image/png" });
+  expect(disguised.status).toBe(201);
+  expect(disguised.body.mimeType).toBe("application/octet-stream");
   const r = await upload().attach("file", png, {
     filename: "safe.png",
     contentType: "image/png",

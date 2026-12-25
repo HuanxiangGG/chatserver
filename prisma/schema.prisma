@@ -145,6 +145,7 @@ model Message {
   @@unique([senderId, clientId])
   @@unique([guestTicketId, clientId])
   @@index([conversationId, createdAt, id])
+  @@index([createdAt, id])
   @@index([conversationId, senderId, createdAt, id])
   @@index([content(ops: raw("gin_trgm_ops"))], type: Gin, map: "Message_content_trgm_idx")
 }
@@ -157,7 +158,7 @@ model MessageAttachment {
   messageId  String?
   filename   String
   mimeType   String
-  size       Int
+  size       Float
   storageKey String   @unique
   createdAt  DateTime @default(now())
   owner      User?    @relation(fields: [ownerId], references: [id], onDelete: Cascade)

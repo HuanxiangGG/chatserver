@@ -30,6 +30,21 @@ jobs:
       UPLOAD_DIR: /tmp/harbor-ci-uploads
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check changed files and whitespace
+        env:
+          REVIEW_BASE: ${{ github.event.pull_request.base.sha }}
+          REVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git status --short
+          if [ -n "$REVIEW_BASE" ] && [ -n "$REVIEW_HEAD" ]; then
+            git diff --check "$REVIEW_BASE" "$REVIEW_HEAD"
+            git diff --stat "$REVIEW_BASE" "$REVIEW_HEAD"
+          else
+            git show --format= --check HEAD
+            git show --format= --stat HEAD
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -79,6 +94,11 @@ jobs:
         env:
           REDIS_URL: redis://localhost:6379/0
           BROWSER_TEST_SCRIPT: scripts/test-settings-workspace.mjs
+      - name: Site admin review and streamed arbitrary upload acceptance
+        run: npm run test:browser:ci
+        env:
+          REDIS_URL: redis://localhost:6379/8
+          BROWSER_TEST_SCRIPT: scripts/test-admin-chat-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

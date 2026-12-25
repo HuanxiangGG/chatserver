@@ -1,6 +1,6 @@
 import { translate as tr } from './i18n';
 import type { Attachment } from './types';
-const allowed = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'application/pdf']);
+const inlineImages = new Set(['image/png', 'image/jpeg', 'image/gif', 'image/webp']);
 export function clipboardImages(items: ArrayLike<Pick<DataTransferItem, 'kind' | 'type' | 'getAsFile'>>): File[] {
   return Array.from(items).filter(i => i.kind === 'file' && i.type.startsWith('image/')).map(i => i.getAsFile()).filter((f): f is File => !!f);
 }
@@ -13,12 +13,7 @@ export class MediaDraft {
   stage(files: File[]) {
     if (this.delivery) throw Error(tr('screen415'));
     if (this.items.length + files.length > 5) throw Error(tr('screen416'));
-    for (const file of files) {
-      if (!allowed.has(file.type)) throw Error(tr('screen417'));
-      if (file.size > 10 * 1024 * 1024) throw Error(tr('screen418'));
-      if (!file.size) throw Error(tr('screen419'));
-    }
-    this.items.push(...files.map(file => ({ id: crypto.randomUUID(), file, preview: file.type.startsWith('image/') ? this.urls.createObjectURL(file) : undefined })));
+    this.items.push(...files.map(file => ({ id: crypto.randomUUID(), file, preview: inlineImages.has(file.type) ? this.urls.createObjectURL(file) : undefined })));
   }
   remove(id: string) {
     if (this.delivery) throw Error(tr('screen415'));

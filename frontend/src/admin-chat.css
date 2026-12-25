@@ -1,0 +1,22 @@
+.admin-chat { min-width: 0; }
+.admin-chat > h2 { font-size: 1.2rem; margin: 0 0 8px; }
+.admin-chat > p { margin-bottom: 20px; max-width: 75ch; }
+.admin-chat-filters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: end; margin-bottom: 24px; }
+.admin-chat-filters label { display: grid; gap: 6px; min-width: 0; }
+.admin-chat-filters input, .admin-chat-filters select { min-width: 0; width: 100%; min-height: 44px; box-sizing: border-box; }
+.admin-chat-filters button { justify-self: start; min-height: 44px; }
+.admin-chat-message { border-top: 1px solid var(--border); padding: 16px 0; min-width: 0; }
+.admin-chat-message header { display: flex; justify-content: space-between; gap: 12px; align-items: start; margin-bottom: 10px; }
+.admin-chat-context { min-width: 0; overflow-wrap: anywhere; }
+.admin-chat-message time, .admin-chat-message small, .admin-chat-message footer { font-size: .8rem; color: var(--muted); }
+.admin-chat-message time { flex-shrink: 0; }
+.admin-chat-message small { display: block; font-weight: 400; }
+.admin-chat-content { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+.admin-chat-message blockquote { border-left: 2px solid var(--border); padding-left: 10px; overflow-wrap: anywhere; }
+.admin-chat-message footer { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; overflow-wrap: anywhere; }
+.admin-chat-message .message-attachment { max-width: 100%; width: fit-content; }
+.admin-chat-message .file-card { max-width: 100%; overflow-wrap: anywhere; }
+@media (max-width: 639px) {
+  .admin-chat-filters { grid-template-columns: minmax(0, 1fr); }
+  .admin-chat-message header { flex-direction: column; gap: 4px; }
+}

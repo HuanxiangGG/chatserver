@@ -1,5 +1,6 @@
 import { getLanguage, translate as tr, useLanguage } from './i18n';
 import { AdminReports } from './reports';
+import { AdminChat } from './admin-chat';
 import { useTranslation } from './i18n';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -51,6 +52,7 @@ export function AdminPage() {
     [deleting, setDeleting] = useState(false),
     [deleteError, setDeleteError] = useState(''),
     task = useTask();
+  const reviewActions = { CHAT_REVIEW: t("adminChatAuditQuery"), CHAT_ATTACHMENT_REVIEW: t("adminChatAuditFile") };
   const deletionLock = useRef(false);
   const load = useCallback(async () => {
     try {
@@ -133,7 +135,7 @@ export function AdminPage() {
                 {tr('screen272')}</p>
               <span>{stats?.bannedUsers || 0} {tr('screen273')}</span>
             </div>
-            <div className="page-tabs"><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("reportsTitle")}</button>
+            <div className="page-tabs"><button type="button" className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")}>{t("adminChatTitle")}</button><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("reportsTitle")}</button>
               <button
                 className={tab === "users" ? "active" : ""}
                 onClick={() => setTab("users")}
@@ -146,10 +148,11 @@ export function AdminPage() {
                 {tr('screen275')}</button>
               <button
                 className={tab === "actions" ? "active" : ""}
-                onClick={() => setTab("actions")}
+                onClick={() => { setTab("actions"); void load(); }}
               >
                 {tr('screen276')}</button>
             </div>
+            {tab === "chat" && <AdminChat />}
             {tab === "reports" && <AdminReports />}
             {tab === "users" && (
               <>
@@ -289,7 +292,7 @@ export function AdminPage() {
                       </span>
                       <div>
                         <h3>
-                          {a.action}
+                          {reviewActions[a.action as keyof typeof reviewActions] || a.action}
                           <span>{formatTime(a.createdAt, true)}</span>
                         </h3>
                         <p>
@@ -298,7 +301,7 @@ export function AdminPage() {
                             tr('screen236')}{" "}
                           {tr('screen302')}<code>{a.targetId || "—"}</code>
                         </p>
-                        <blockquote>{a.reason || tr('screen303')}</blockquote>
+                        <blockquote>{Object.hasOwn(reviewActions, a.action) ? t('adminChatAuditAutomatic') : a.reason || tr('screen303')}</blockquote>
                       </div>
                     </article>
                   ))

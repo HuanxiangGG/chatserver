@@ -148,5 +148,7 @@
   "请先征得工单当事人同意再转交": "adminConsentRequiredError",
   "没有待确认的转交请求": "adminConsentStaleError",
   "只有工单当事人可以确认转交": "adminConsentParticipantError",
-  "连接正在关闭": "adminRealtimeClosing"
+  "连接正在关闭": "adminRealtimeClosing",
+  "服务器存储空间不足，请联系管理员": "adminChatStorageFull",
+  "结束时间不能早于开始时间": "adminChatInvalidRange"
 }

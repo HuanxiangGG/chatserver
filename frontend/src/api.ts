@@ -66,7 +66,7 @@ export function uploadFile<T>(file: File, onProgress: (percent: number) => void,
     const xhr = new XMLHttpRequest();
     xhr.open('POST', '/api/uploads' + (conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : ''));
     xhr.withCredentials = true;
-    xhr.timeout = 120000;
+    xhr.timeout = 0;
     if (csrfToken) xhr.setRequestHeader('X-CSRF-Token', csrfToken);
     xhr.upload.onprogress = event => { if (event.lengthComputable) onProgress(Math.round(event.loaded * 100 / event.total)); };
     xhr.onerror = () => reject(new ApiError(tr('screen411'), 0));

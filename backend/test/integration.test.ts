@@ -191,12 +191,19 @@ describe('Real PostgreSQL + Redis integration', () => {
     const s = await connect(carol); const result = await new Promise<any>(resolve => s.emit('typing', { conversationId: group, typing: true }, resolve));
     expect(result?.ok).not.toBe(true);
   });
-  it('validates file signatures, MIME and extensions, rejecting disguised executable content', async () => {
+  it('accepts arbitrary files as safe downloads while preserving real image previews and permissions', async () => {
     const upload=(bytes: Buffer,filename: string,type: string)=>request(app).post('/api/uploads').set('Origin',origin).set('Cookie',alice.cookie).set('X-CSRF-Token',alice.csrfToken).attach('file',bytes,{filename,contentType:type});
-    expect((await upload(Buffer.from('<svg onload="alert(1)"></svg>'),'bad.svg','image/svg+xml')).status).toBe(400);
-    expect((await upload(Buffer.from('MZ executable'),'fake.png','image/png')).status).toBe(400);
+    for (const [content, filename, mime] of [['<svg onload="alert(1)"></svg>', 'bad.svg', 'image/svg+xml'], ['MZ executable', 'fake.png', 'image/png'], ['<script>alert(1)</script>', 'page.html', 'text/html']]) {
+      const r = await upload(Buffer.from(content), filename, mime); expect(r.status).toBe(201);
+      expect(r.body.mimeType).toBe('application/octet-stream');
+      const download = await api(alice).get('/uploads/' + r.body.id);
+      expect(download.headers['content-type']).toContain('application/octet-stream');
+      expect(download.headers['content-disposition']).toMatch(/^attachment/);
+      expect(download.headers['content-security-policy']).toContain('sandbox');
+      expect((await api(carol).get('/uploads/' + r.body.id)).status).toBeGreaterThanOrEqual(400);
+    }
     const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jH1sAAAAASUVORK5CYII=','base64');
-    expect((await upload(png,'bad.exe','image/png')).status).toBe(400);
+    expect((await upload(png,'bad.exe','image/png')).status).toBe(201);
     const good = await upload(png,'pixel.png','image/png'); expect(good.status,JSON.stringify(good.body)).toBe(201); attachment=good.body.id;
     expect((await api(carol).get(`/uploads/${attachment}`)).status).toBeGreaterThanOrEqual(400);
     const sent=await api(alice).post(`/conversations/${direct}/messages`,{content:'image',attachmentIds:[attachment],clientId:randomUUID()}); expect(sent.status).toBe(201);
@@ -204,8 +211,8 @@ describe('Real PostgreSQL + Redis integration', () => {
     expect((await api(carol).get(`/uploads/${attachment}`)).status).toBeGreaterThanOrEqual(400);
     const stolen=await api(bob).post(`/conversations/${direct}/messages`,{content:'stolen',attachmentIds:[attachment],clientId:randomUUID()}); expect(stolen.status).toBeGreaterThanOrEqual(400);
   });
-  it('rejects oversize files and cross-conversation reply references', async () => {
-    const large = await request(app).post('/api/uploads').set('Origin',origin).set('Cookie',alice.cookie).set('X-CSRF-Token',alice.csrfToken).attach('file',Buffer.alloc(10*1024*1024+1),{filename:'large.pdf',contentType:'application/pdf'}); expect([400,413]).toContain(large.status);
+  it('accepts files above the old size limit but rejects cross-conversation reply references', async () => {
+    const large = await request(app).post('/api/uploads').set('Origin',origin).set('Cookie',alice.cookie).set('X-CSRF-Token',alice.csrfToken).attach('file',Buffer.alloc(10*1024*1024+1),{filename:'large.pdf',contentType:'application/pdf'}); expect(large.status).toBe(201); expect(large.body.size).toBe(10*1024*1024+1);
     expect((await api(alice).post(`/conversations/${group}/messages`,{content:'bad reply',replyToId:message,clientId:randomUUID()})).status).toBeGreaterThanOrEqual(400);
     expect((await api(bob).get(`/conversations/${group}/messages?before=${message}`)).status).toBe(400);
   });

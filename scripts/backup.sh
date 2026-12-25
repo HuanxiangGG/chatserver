@@ -15,7 +15,7 @@ exec 9>"$backup_dir/.backup.lock"
 flock -n 9 || { echo 'Another backup is running' >&2; exit 1; }
 available=$(df -Pk "$backup_dir" | awk 'NR==2 {print $4}')
 database_bytes=$(docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT pg_database_size(current_database())"')
-upload_kib=$(docker compose exec -T backend sh -c 'du -sk /app/uploads' | awk '{print $1}')
+upload_kib=$(docker compose exec -T backend sh -c 'du -sk --count-links /app/uploads' | awk '{print $1}')
 [[ "$available" =~ ^[0-9]+$ && "$database_bytes" =~ ^[0-9]+$ && "$upload_kib" =~ ^[0-9]+$ ]] || { echo 'Could not estimate backup space' >&2; exit 1; }
 required=$((reserve * 1024 + 2 * (database_bytes / 1024 + upload_kib)))
 (( available >= required )) || { echo 'Insufficient space for a complete backup' >&2; exit 1; }
@@ -25,7 +25,7 @@ trap 'rm -f "$working/database.dump" "$working/uploads.tar.gz" "$working/manifes
 docker compose exec -T postgres sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$working/database.dump"
 test -s "$working/database.dump"
 docker compose exec -T postgres pg_restore --list < "$working/database.dump" > /dev/null
-docker compose exec -T backend tar czf - -C /app/uploads . > "$working/uploads.tar.gz"
+docker compose exec -T backend tar czf - --hard-dereference -C /app/uploads . > "$working/uploads.tar.gz"
 test -s "$working/uploads.tar.gz"
 tar tzf "$working/uploads.tar.gz" > /dev/null
 mv "$working/database.dump" "$backup_dir/database-$stamp.dump"

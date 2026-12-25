@@ -15,6 +15,7 @@ import chat from './chat.js';
 import messageSearch from './message-search.js';
 import uploads from './uploads.js';
 import admin from './admin.js';
+import adminChat from './admin-chat.js';
 import communities from './communities.js';
 import tickets from './tickets.js';
 import bots from './bots.js';
@@ -49,7 +50,7 @@ app.use('/api', (req, _res, next) => {
   if (config.cookieSecure && !req.secure) return next(new HttpError(503, '服务器代理配置错误：未识别 HTTPS，请检查 TRUST_PROXY 和 X-Forwarded-Proto', 'PROXY_HTTPS_REQUIRED'));
   next();
 });
-app.use('/api', guestTickets, communityControls, auth, bots, communities, tickets, chat, messageSearch, forwarding, groupModeration, reports, uploads, admin, social);
+app.use('/api', guestTickets, communityControls, auth, bots, communities, tickets, chat, messageSearch, forwarding, groupModeration, reports, uploads, adminChat, admin, social);
 app.use((_req, res) => res.status(404).json({ error: '接口不存在' }));
 const errors: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof HttpError) { res.status(error.status).json({ error: error.message, code: error.code }); return; }
@@ -58,6 +59,7 @@ const errors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error.code === 'P2025') { res.status(404).json({ error: '记录不存在' }); return; }
     if (error.code === 'P2003') { res.status(400).json({ error: '关联记录不存在' }); return; }
   }
+  if (error?.code === 'ENOSPC' || error?.code === 'EDQUOT') { res.status(507).json({ error: '服务器存储空间不足，请联系管理员', code: 'UPLOAD_STORAGE_FULL' }); return; }
   if (error?.type === 'entity.too.large' || error?.code === 'LIMIT_FILE_SIZE') { res.status(413).json({ error: '上传或请求体过大' }); return; }
   if (error?.name === 'MulterError') { res.status(400).json({ error: '上传请求无效' }); return; }
   if (error instanceof SyntaxError && 'body' in error) { res.status(400).json({ error: 'JSON 格式无效' }); return; }

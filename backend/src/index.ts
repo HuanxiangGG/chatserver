@@ -5,7 +5,9 @@ import { config, prisma, redis } from './context.js';
 import { initRealtime, closeRealtime } from './realtime.js';
 
 const server = createServer(app);
-server.requestTimeout = 30000;
+// Uploads stream for as long as data arrives; sockets still have an idle timeout.
+server.requestTimeout = 0;
+server.timeout = 30000;
 server.headersTimeout = 15000;
 async function start() {
   mailConfiguration();
