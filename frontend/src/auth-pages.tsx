@@ -290,6 +290,7 @@ export function AuthPage({
                   {error}
                 </div>
               )}
+              {mode === "register" && <p className="muted">{t("screen390")}</p>}
               <button
                 type="submit"
                 disabled={busy}

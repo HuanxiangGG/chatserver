@@ -423,9 +423,9 @@ router.post(
   }),
   upload.single("file"),
   asyncRoute(async (req, res) => {
-    const s = await guestRequest(req, true),
-      { filepath, ...data } = await storeUpload(req.file);
+    const { filepath, ...data } = await storeUpload(req.file);
     try {
+      const s = await guestRequest(req, true);
       const a = await prisma.messageAttachment.create({
         data: { ...data, guestTicketId: s.ticketId },
       });

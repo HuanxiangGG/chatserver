@@ -22,13 +22,11 @@ describe('per-conversation media drafts', () => {
     queue.remove(queue.items[0].id); expect(queue.items).toEqual([]);
     expect(urls.revokeObjectURL).toHaveBeenCalledOnce();
   });
-  it('rejects an invalid batch atomically, including oversize, unsupported and empty files', () => {
+  it('accepts arbitrary types, large and empty files without making active content previews', () => {
     const {queue,urls}=draft();
-    for (const invalid of [new File(['x'],'bad.svg',{type:'image/svg+xml'}),new File([],'empty.png',{type:'image/png'}),new File([new Uint8Array(10*1024*1024+1)],'large.png',{type:'image/png'})]) {
-      expect(()=>queue.stage([image(),invalid])).toThrow(); expect(queue.items).toHaveLength(0);
-    }
-    expect(urls.createObjectURL).not.toHaveBeenCalled();
-    expect(()=>queue.stage(Array.from({length:6},()=>image()))).toThrow();
+    const files=[new File(['x'],'page.svg',{type:'image/svg+xml'}), new File([],'empty.txt'), new File([new Uint8Array(10*1024*1024+1)],'large.zip',{type:'application/zip'})];
+    queue.stage(files); expect(queue.items.map(item=>item.file)).toEqual(files); expect(urls.createObjectURL).not.toHaveBeenCalled();
+    expect(()=>draft().queue.stage(Array.from({length:6},()=>image()))).toThrow();
   });
   it('preserves failed files, reuses successful uploads and keeps deduplication ID', async () => {
     const {queue}=draft(); queue.text='caption'; queue.stage([image('a.png'), image('b.png')]);

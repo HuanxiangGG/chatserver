@@ -1,5 +1,6 @@
 import { getLanguage, translate as tr, useLanguage } from './i18n';
 import { AdminReports } from './reports';
+import { AdminChat } from './admin-chat';
 import { useTranslation } from './i18n';
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -133,7 +134,7 @@ export function AdminPage() {
                 {tr('screen272')}</p>
               <span>{stats?.bannedUsers || 0} {tr('screen273')}</span>
             </div>
-            <div className="page-tabs"><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("reportsTitle")}</button>
+            <div className="page-tabs"><button type="button" className={tab === "chat" ? "active" : ""} onClick={() => setTab("chat")}>{t("adminChatTitle")}</button><button className={tab === "reports" ? "active" : ""} onClick={() => setTab("reports")}>{t("reportsTitle")}</button>
               <button
                 className={tab === "users" ? "active" : ""}
                 onClick={() => setTab("users")}
@@ -150,6 +151,7 @@ export function AdminPage() {
               >
                 {tr('screen276')}</button>
             </div>
+            {tab === "chat" && <AdminChat />}
             {tab === "reports" && <AdminReports />}
             {tab === "users" && (
               <>

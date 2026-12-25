@@ -3,7 +3,7 @@ import { writable } from './chat.js';
 import { channelPermission } from './channel-policy.js';
 import { Router } from 'express';
 import { unlink } from 'node:fs/promises';
-import { prisma, config, requireAuth, consumeLimit, HttpError, asyncRoute, validate } from './context.js';
+import { prisma, config, requireAuth, consumeLimit, HttpError, asyncRoute, validate, authenticateToken } from './context.js';
 import { z } from 'zod';
 
 const router = Router(); router.use(requireAuth);
@@ -13,6 +13,13 @@ router.post('/uploads', asyncRoute(async (req, _res, next) => { await consumeLim
  next(); }), upload.single('file'), asyncRoute(async (req, res) => {
   const { filepath, ...data } = await storeUpload(req.file);
   try {
+    await authenticateToken(req.cookies?.[config.cookieName]);
+    if (req.query.conversationId) {
+      const conversationId = validate(z.string().min(1).max(100), req.query.conversationId);
+      await writable(conversationId, req.user.id);
+      const access = await channelPermission(conversationId, req.user.id, true);
+      if (access && !access.permissions.upload) throw new HttpError(403, '此频道不允许上传文件', 'CHANNEL_UPLOAD_FORBIDDEN');
+    }
     const attachment = await prisma.messageAttachment.create({ data: { ownerId: req.user.id, ...data } });
     res.status(201).json({ id: attachment.id, filename: attachment.filename, originalName: attachment.filename, mimeType: attachment.mimeType, size: attachment.size, url: `/api/uploads/${attachment.id}` });
   } catch (error) { await unlink(filepath).catch(() => undefined); throw error; }

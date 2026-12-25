@@ -828,7 +828,7 @@ export function ChatPage({sendLabel,compactHeader=false}:{sendLabel?:string;comp
           <div className="composer">
             <div className="composer-toolbar composer-attachments">
               <button type="button" className="icon-btn" aria-label={tr('screen475')} onClick={() => file.current?.click()} disabled={!writable || conversation.permissions?.upload === false || !!media?.delivery}>{uploading ? <LoaderCircle size={20} className="spin" /> : <Paperclip size={21} />}</button>
-              <input hidden type="file" multiple ref={file} accept="image/png,image/jpeg,image/gif,image/webp,application/pdf" onChange={e => upload(e.target.files)} />
+              <input hidden type="file" multiple ref={file} onChange={e => upload(e.target.files)} />
             </div>
             <textarea
               ref={composer}
