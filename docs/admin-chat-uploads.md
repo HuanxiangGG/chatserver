@@ -57,4 +57,4 @@ sudo ./scripts/data-inventory.sh > /root/harbor-after.txt
 
 新增真实 PostgreSQL/Redis 回归验证全站/社区管理员隔离、全部会话类型（含 owner-only 与游客工单）、稳定分页、参数校验、附件下载、无已读副作用、审计及撤权。上传测试包含实际传输超过 10 MiB、空文件、活动内容下载响应头、断线清理；3 GiB 稀疏文件测试仅验证磁盘逻辑大小与数据库精确保存，不声称传输了 3 GiB。
 
-CI 中 BROWSER_TEST_SCRIPT=scripts/test-admin-chat-browser.mjs 使用隔离账号和本地服务，执行真实 11 MiB 聊天上传、任意/空文件、图片预览及输入焦点；Chromium/WebKit 检查 360/390/768/1440px、中文/English、浅/深主题、管理员查询、分页、私密/游客工单、附件预览、空结果和失败重试。截图在 browser-viewport-regressions Artifact 的 admin-chat/ 目录，无恢复码或机器人凭证。浏览器模拟不能代替 iPhone/Android 真机键盘验收。实际通过结果以对应提交 CI 为准。
+CI 中 BROWSER_TEST_SCRIPT=scripts/test-admin-chat-browser.mjs 使用隔离账号和本地服务，执行真实 11 MiB 聊天上传、任意/空文件、图片预览及输入焦点；Chromium/WebKit 检查 360/390/768/1440px、中文/English、浅/深主题、管理员查询、分页、私密/游客工单、附件预览、空结果和失败重试。截图在 browser-viewport-regressions Artifact 的 admin-chat/ 目录，无恢复码或机器人凭证。Compose 验收还通过 Nginx 实际传输并下载超过 12 MiB 的未知长度分块 multipart 请求，校验真实字节数及 Socket 消息投递。浏览器模拟不能代替 iPhone/Android 真机键盘验收。实际通过结果以对应提交 CI 为准。
