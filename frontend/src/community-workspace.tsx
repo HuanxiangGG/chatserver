@@ -429,8 +429,10 @@ export function CommunityBots({ server }: { server: CommunityDetail }) {
     if (inFlight.current) return;
     inFlight.current = true; setBusy(true); setError('');
     try {
-      await api(path, json(method, data));
-      setRevision(value => value + 1); resetForm(); setActions(null); setRemoving(false); setCollection('installed');
+      const saved = await api<BotInstall>(path, json(method, data));
+      if (method === 'DELETE') setInstalled(items => items.filter(item => item.id !== path.split('/').at(-1)));
+      else setInstalled(items => items.some(item => item.id === saved.id) ? items.map(item => item.id === saved.id ? saved : item) : [...items, saved]);
+      resetForm(); setActions(null); setRemoving(false); setCollection('installed');
       setInstalledNotice(method === 'POST');
     } catch (e) { setError((e as Error).message); }
     finally { inFlight.current = false; setBusy(false); }
