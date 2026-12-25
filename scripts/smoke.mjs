@@ -59,6 +59,14 @@ try {
   if (!download.ok || !download.headers.get('content-disposition')?.startsWith('attachment')) throw Error('Nginx attachment download failed');
   let bytes = 0; for await (const part of download.body) bytes += part.length;
   if (bytes !== size) throw Error('Nginx download byte count mismatch');
+  const relay = await call('/conversations/group', 'POST', { name: 'CI file relay', userIds: [b.user.id] }, a);
+  const forwarded = await call('/conversations/' + relay.id + '/forward', 'POST', { sourceIds: [linked.id], clientId: randomUUID(), mode: 'copy' }, a);
+  const copy = forwarded.messages[0]?.attachments[0];
+  if (!copy || copy.id === file.id || copy.size !== size) throw Error('Large attachment forwarding failed');
+  const forwardedDownload = await fetch(base + '/api/uploads/' + copy.id, { headers: { Cookie: b.cookie, 'X-Forwarded-Proto': 'https' } });
+  if (!forwardedDownload.ok) throw Error('Forwarded attachment permissions failed');
+  let copiedBytes = 0; for await (const part of forwardedDownload.body) copiedBytes += part.length;
+  if (copiedBytes !== size) throw Error('Forwarded attachment byte count mismatch');
   await call('/auth/logout', 'POST', {}, a); await call('/auth/logout', 'POST', {}, b);
-  console.log('HTTP + WebSocket acceptance passed, including a real 12 MiB chunked upload/download through Nginx.');
+  console.log('HTTP + WebSocket acceptance passed, including a real 12 MiB chunked upload/download and file forwarding through Nginx.');
 } finally { socket?.disconnect(); }
